@@ -1,53 +1,58 @@
-<form [formGroup]="form" (ngSubmit)="submit()" class="form">
-  <label>
-    SMILES
-    <input type="text" formControlName="smiles" placeholder="e.g. c1ccccc1O" autocomplete="off" />
-    @if (form.controls.smiles.touched && form.controls.smiles.invalid) {
-      <span class="error">Enter a SMILES string (no spaces).</span>
-    }
-  </label>
+<mat-expansion-panel hideToggle="true" expanded="true">
+    <mat-expansion-panel-header>
+        <mat-panel-title> Compute a new molecule </mat-panel-title>
+    </mat-expansion-panel-header>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <mat-form-field class="example-full-width" appearance="outline">
+            <mat-label>SMILES</mat-label>
+            <input matInput type="text" formControlName="smiles" placeholder="e.g. c1ccccc1O" autocomplete="off" />
+            @if (form.controls.smiles.touched && form.controls.smiles.invalid) {
+                <mat-error>Enter a SMILES string (no spaces).</mat-error>
+            }
+        </mat-form-field>
 
-  <label>
-    Endpoint
-    <select formControlName="endpoint">
-      @switch (endpointsState().status) {
-        @case ('loading') {
-          <option value="" disabled>Loading endpoints…</option>
-        }
-        @case ('error') {
-          <option value="" disabled>Unable to load endpoints</option>
-        }
-        @default {
-          <option value="" disabled>Select an endpoint</option>
-        }
-      }
-      @if (endpointsState(); as s) {
-        @if (s.status === 'ready') {
-          @for (ep of s.endpoints; track ep) {
-            <option [value]="ep">{{ ep }}</option>
-          }
-        }
-      }
-    </select>
-    @if (endpointsState(); as s) {
-      @if (s.status === 'error') {
-        <span class="error">{{ s.message }}</span>
-      }
-    }
-    @if (form.controls.endpoint.touched && form.controls.endpoint.invalid) {
-      <span class="error">Select an endpoint.</span>
-    }
-  </label>
+        <mat-form-field class="example-full-width" appearance="outline">
+            <mat-label>Endpoint</mat-label>
+            <mat-select formControlName="endpoint">
+                @switch (endpointsState().status) {
+                    @case ('loading') {
+                        <mat-option value="" disabled="true">Loading endpoints…</mat-option>
+                    }
+                    @case ('error') {
+                        <mat-option value="" disabled="true">Unable to load endpoints</mat-option>
+                    }
+                    @default {
+                        <mat-option value="" disabled="true">Select an endpoint</mat-option>
+                    }
+                }
+                @if (endpointsState(); as s) {
+                    @if (s.status === 'ready') {
+                        @for (ep of s.endpoints; track ep) {
+                            <mat-option [value]="ep">{{ ep }}</mat-option>
+                        }
+                    }
+                }
+            </mat-select>
+            @if (endpointsState(); as s) {
+                @if (s.status === 'error') {
+                    <mat-error>{{ s.message }}</mat-error>
+                }
+            }
+            @if (form.controls.endpoint.touched && form.controls.endpoint.invalid) {
+                <mat-error>Select an endpoint.</mat-error>
+            }
+        </mat-form-field>
 
-  <label>
-    Number of similar molecules
-    <input type="number" formControlName="numSimilarMolecules" min="1" max="20" />
-    @if (form.controls.numSimilarMolecules.touched && form.controls.numSimilarMolecules.invalid) {
-      <span class="error">Enter a number between 1 and 20.</span>
-    }
-  </label>
+        <mat-form-field class="example-full-width" appearance="outline">
+            <mat-label>Number of similar molecules</mat-label>
+            <input matInput type="number" formControlName="numSimilarMolecules" min="1" max="20" />
+            @if (form.controls.numSimilarMolecules.touched && form.controls.numSimilarMolecules.invalid) {
+                <mat-error>Enter a number between 1 and 20.</mat-error>
+            }
+        </mat-form-field>
 
-  <button type="submit" [disabled]="busy() || endpointsState().status !== 'ready'">
-    {{ busy() ? 'Computing…' : 'Compute' }}
-  </button>
-</form>
+        <button mat-flat-button type="submit" [disabled]="busy() || endpointsState().status !== 'ready'">
+            {{ busy() ? 'Computing…' : 'Compute' }}
+        </button>
+    </form>
+</mat-expansion-panel>

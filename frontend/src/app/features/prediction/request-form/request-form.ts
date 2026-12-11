@@ -4,6 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, map, of, startWith } from 'rxjs';
 import { ToxreadApiService } from '../../../core/api/toxread-api.service';
 import { RaRequest } from '../../../core/models/toxread.models';
+import {MatError, MatFormField, MatInput, MatLabel} from "@angular/material/input";
+import {MatOption, MatSelect} from "@angular/material/select";
+import {MatButton} from "@angular/material/button";
+import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from "@angular/material/expansion";
 
 type EndpointsState =
   | { status: 'loading' }
@@ -12,7 +16,7 @@ type EndpointsState =
 
 @Component({
   selector: 'app-request-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatSelect, MatError, MatButton, MatOption, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle],
   templateUrl: './request-form.html',
   styleUrl: './request-form.scss',
 })

@@ -1,15 +1,24 @@
 {
   "name": "toxread-frontend",
-  "version": "0.0.0",
+  "author": "ProtoQSAR Italia s.r.l",
+  "description": "ToxRead shows the similar chemicals and also the structural alerts and relevant features in common between chemicals. The software shows the most similar compounds (up to six), and the features associated with the target compound. For each structural alert it also indicates the most similar compounds which contain that structural alert.",
+  "productName": "ToxRead",
+  "version": "0.0.1",
+  "main": "electron/main.js",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "electron": "ng build --base-href ./ && electron .",
+    "make": "ng build --base-href ./ && electron-forge make --arch=\"x64\""
   },
   "private": true,
   "packageManager": "npm@11.12.1",
+  "config": {
+    "forge": "./electron/forge.config.js"
+  },
   "dependencies": {
     "@angular/common": "^22.2.0",
     "@angular/compiler": "^22.2.0",
@@ -19,14 +28,21 @@
     "@angular/router": "^22.2.0",
     "chart.js": "^4.6.1",
     "cytoscape": "^3.35.0",
+    "portscanner": "^2.2.0",
     "rxjs": "~7.8.0",
+    "tree-kill": "^1.2.2",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^22.2.7",
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.0",
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/plugin-fuses": "^8.0.1",
+    "@electron/fuses": "^2.1.3",
     "@types/cytoscape": "^3.21.9",
+    "electron": "^45.7.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

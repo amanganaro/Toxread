@@ -16,14 +16,17 @@ const springBootJarPath = isDev
     ? path.join(__dirname, 'java', 'Toxread-0.26.jar')
     : path.join(process.resourcesPath, 'Toxread-0.26.jar');
 const springBootPort = 8080;
+const backendReadinessUrl = `http://127.0.0.1:${springBootPort}/actuator/health/readiness`;
+const backendStartTimeoutMs = 3 * 60 * 1000;
 let springBootProcess = null;
-
-const fs = require('fs');
-
-const portscanner = require('portscanner');
-const homeDir = process.env.LOCALAPPDATA || (process.platform === 'darwin' ? process.env.HOME + '/Library/Preferences' : process.env.HOME + "/.local/share")
-
+let backendExited = false;
+let backendReady = false;
+let isQuitting = false;
+let splashWindow = null;
 let mainWindow = null;
+
+const http = require('http');
+const portscanner = require('portscanner');
 
 // Handle Squirrel.Windows install/update/uninstall events before anything else.
 // Squirrel launches the app with these arguments; we must do our work and quit.
@@ -93,46 +96,122 @@ process.on('uncaughtException', (error) => {
     console.error("Unexpected error: ", error);
 });
 
-async function startSpringBootApp() {
+let fatalErrorShown = false;
+function showErrorAndQuit(message) {
+    // Several handlers (error/exit/timeout) can fire for the same failure: report it once
+    if (fatalErrorShown) return;
+    fatalErrorShown = true;
+    closeSplashWindow();
+    dialog.showMessageBoxSync({ message, type: "error", title: "Error" });
+    app.quit();
+}
 
-    const isPortFree = await portscanner.checkPortStatus(springBootPort);
+// Small frameless window shown while the backend is starting
+function showSplashWindow() {
+    splashWindow = new BrowserWindow({
+        width: 420,
+        height: 200,
+        frame: false,
+        resizable: false,
+        movable: true,
+        center: true,
+        show: false,
+        webPreferences: { contextIsolation: true, nodeIntegration: false }
+    });
+    const html = `<!doctype html><html><head><meta charset="utf-8">
+        <style>
+            html, body { margin: 0; height: 100%; font-family: "Segoe UI", sans-serif;
+                         background: #ffffff; color: #333; user-select: none; }
+            body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+            h1 { font-size: 20px; margin: 0; font-weight: 600; }
+            p { margin: 0; font-size: 13px; color: #666; }
+            .spinner { width: 32px; height: 32px; border: 3px solid #ddd; border-top-color: #2b6cb0;
+                       border-radius: 50%; animation: spin 0.9s linear infinite; }
+            @keyframes spin { to { transform: rotate(360deg); } }
+        </style></head>
+        <body><h1>ToxRead</h1><div class="spinner"></div><p>Starting, please wait&hellip;</p></body></html>`;
+    splashWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    splashWindow.once('ready-to-show', () => splashWindow && splashWindow.show());
+    splashWindow.on('closed', () => { splashWindow = null; });
+}
 
-    if (isPortFree === "open") {
+function closeSplashWindow() {
+    if (splashWindow && !splashWindow.isDestroyed()) splashWindow.destroy();
+    splashWindow = null;
+}
+
+// Poll the Spring Boot readiness probe until it answers 200 (UP).
+// Rejects if the backend process dies or the timeout expires.
+function waitForBackend(timeoutMs = backendStartTimeoutMs, intervalMs = 500) {
+    const deadline = Date.now() + timeoutMs;
+    return new Promise((resolve, reject) => {
+        const retry = () => {
+            if (Date.now() > deadline) {
+                reject(new Error('timeout'));
+            } else {
+                setTimeout(attempt, intervalMs);
+            }
+        };
+        const attempt = () => {
+            if (backendExited) return reject(new Error('exited'));
+            const req = http.get(backendReadinessUrl, (res) => {
+                res.resume();
+                if (res.statusCode === 200) {
+                    resolve();
+                } else {
+                    retry();
+                }
+            });
+            req.on('error', retry);
+            req.setTimeout(2000, () => req.destroy());
+        };
+        attempt();
+    });
+}
+
+async function startApplication() {
+    const portStatus = await portscanner.checkPortStatus(springBootPort, '127.0.0.1');
+    if (portStatus === "open") {
         console.log(`Port ${springBootPort} is already in use`);
-
-        dialog.showMessageBoxSync({
-            message: "The tool cannot be run. A process is running on port " + springBootPort + ". Please stop it before executing ToxRead.",
-            type: "error",
-            title: "Error"
-        });
-        app.quit();
-
+        showErrorAndQuit("The tool cannot be run. A process is running on port " + springBootPort + ". Please stop it before executing ToxRead.");
+        return;
     }
-    else {
-        startSpringBootProcess();
+
+    showSplashWindow();
+    startSpringBootProcess();
+
+    try {
+        await waitForBackend();
+    } catch (error) {
+        if (error.message === 'timeout') {
+            showErrorAndQuit("The ToxRead backend did not start in time. Please check the application logs.");
+        }
+        // 'exited': the backend exit/error handlers already informed the user
+        return;
     }
+
+    backendReady = true;
+    console.log('Backend is ready, opening main window');
+    createWindow();
 }
 
 function startSpringBootProcess() {
-    if (process.platform === 'win32') {
-        console.log('Windows using open jdk');
-        springBootProcess = spawn(openJDKPath, ['-jar', springBootJarPath]);
-    }
-    else {
-        console.log('macOS/Linux: using bundled JDK path');
-        springBootProcess = spawn(openJDKPath, ['-jar', springBootJarPath]);
-    }
+    console.log(`Starting backend with bundled JDK: ${openJDKPath}`);
+    springBootProcess = spawn(openJDKPath, ['-jar', springBootJarPath]);
+
+    springBootProcess.on('error', (error) => {
+        backendExited = true;
+        console.error('Could not start the backend process:', error);
+        if (!isQuitting) showErrorAndQuit("Could not start the ToxRead backend: " + error.message);
+    });
 
     springBootProcess.on('exit', function (code) {
-        if(code !== 0) {
-            dialog.showMessageBoxSync({
-                message: "Fatal error. Please check the application logs.",
-                type: "error",
-                title: "Error"
-            });
-            app.quit();
-            return true;
-        }
+        backendExited = true;
+        // Exits caused by our own shutdown (taskkill/SIGTERM) are not errors
+        if (isQuitting) return;
+        showErrorAndQuit(code === 0
+            ? "The ToxRead backend stopped unexpectedly."
+            : "Fatal error. Please check the application logs.");
     });
 
     springBootProcess.stdout.on('data', (data) => {
@@ -169,8 +248,14 @@ function createWindow() {
         }
     });
 
-    mainWindow.maximize();
     mainWindow.removeMenu();
+
+    // Show the main window only once rendered, then drop the splash screen
+    mainWindow.once('ready-to-show', () => {
+        mainWindow.maximize();
+        mainWindow.show();
+        closeSplashWindow();
+    });
 
     // main.js lives in frontend/electron, the Angular build in frontend/dist/toxread-frontend
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'toxread-frontend', 'browser', 'index.html'));
@@ -206,7 +291,7 @@ function createWindow() {
 
 
 app.whenReady().then(() => {
-    startSpringBootApp().then(r => createWindow());  // Start Spring Boot
+    startApplication();  // Start Spring Boot, wait until ready, then open the UI
 
     if (process.platform === 'darwin') {
         session.defaultSession.on('will-download', (event, item) => {
@@ -227,7 +312,7 @@ app.whenReady().then(() => {
 });
 
 app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (backendReady && BrowserWindow.getAllWindows().length === 0) {
         createWindow();
     }
 });
@@ -257,7 +342,8 @@ app.on('browser-window-blur', function () {
 });
 
 app.on('before-quit', (event) => {
-    if (springBootProcess) {
+    isQuitting = true;
+    if (springBootProcess && !backendExited) {
         console.log("Killing Spring Boot process...");
         console.log(springBootProcess.pid);
         if(process.platform === 'win32') {

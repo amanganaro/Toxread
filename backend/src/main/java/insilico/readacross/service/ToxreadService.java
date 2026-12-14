@@ -10,6 +10,8 @@ import insilico.core.molecule.conversion.SmilesMolecule;
 import insilico.core.molecule.tools.Depiction;
 import insilico.readacross.calculation.RaEngine;
 import insilico.readacross.calculation.endpoints.*;
+import insilico.readacross.calculation.endpoints.utils.RaColorCategory;
+import insilico.readacross.calculation.endpoints.utils.RaColorGradient;
 import insilico.readacross.database.iDBConnector;
 import insilico.readacross.database.local.DBConnectorLocal;
 import insilico.readacross.entity.*;
@@ -245,7 +247,28 @@ public class ToxreadService {
         }
 
         return new RaResponse(endpoint, prediction, rootMolecule, similarMolecules,
-                rules, interpolationNodes);
+                rules, interpolationNodes, parseGradient(res), parseCategories(res));
+    }
+
+    private List<ColorCategoryDTO> parseCategories(RaResultsContainer res) {
+        List<ColorCategoryDTO> categories = new ArrayList<>();
+        for (RaColorCategory category : res.getEndpoint().getColorCategories())
+            categories.add(new ColorCategoryDTO(category.getColor().getRGBColorComponents(null), category.getLabel()));
+        return categories;
+    }
+
+    private GradientDTO parseGradient(RaResultsContainer res) {
+        if (!res.getEndpoint().HasGradient())
+            return null;
+        RaColorGradient gradient = res.getEndpoint().getGradient();
+        return new GradientDTO(
+                gradient.getMinColor().getRGBColorComponents(null),
+                gradient.getMidColor().getRGBColorComponents(null),
+                gradient.getMaxColor().getRGBColorComponents(null),
+                gradient.getMinTitle(),
+                gradient.getMidTitle(),
+                gradient.getMaxTitle()
+        );
     }
 
     private MoleculeDTO parseRootNode(iRaObjectRootMolecule root) {
@@ -329,7 +352,8 @@ public class ToxreadService {
                 rule.getShape(),
                 rule.getSizeFactor(),
                 similarMolecules,
-                interpolationDTO
+                interpolationDTO,
+                rule.getRuleColor() == null ? null : rule.getRuleColor().getRGBColorComponents(null)
         );
     }
 

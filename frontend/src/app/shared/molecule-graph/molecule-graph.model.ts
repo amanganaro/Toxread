@@ -9,6 +9,7 @@ export interface GraphNodeData {
   label: string;
   image?: string;
   color?: string;
+  similarity?: number;
   details: Molecule | SimilarMolecule | Rule;
 }
 
@@ -19,10 +20,14 @@ export const toCssColor =(c: number[] | null | undefined): string | undefined =>
   return `rgb(${r}, ${g}, ${b})`;
 };
 
-const NODE_SIZE = 26; // molecule points
+const NODE_SIZE = 40; // molecule points (max size of a similarity-scaled node)
 const RULE_SIZE = 120; // rule rectangles are wider than the points
 const MIN_R1 = 140;
 const RING_GAP = 150;
+const MIN_RC = 110; // minimum distance of a rule's molecules from the rule node (clears the 100x45 rectangle)
+const CLUSTER_STEP = Math.PI / 4; // preferred angle between molecules around a rule
+const CLUSTER_MAX_ARC = 1.6 * Math.PI; // space (in grade) used around the rule, leaving the side facing the root free
+const CLUSTER_GAP = 30; // extra space between neighbouring rule clusters
 
 const toDataUri = (img: string | null | undefined) => (img ? `data:image/png;base64,${img}` : undefined);
 const polar = (r: number, a: number) => ({ x: r * Math.cos(a), y: r * Math.sin(a) });
@@ -32,7 +37,7 @@ const radiusFor = (n: number, size = NODE_SIZE) => (n * size * 1.3) / (2 * Math.
 /**
  * Builds Cytoscape elements with preset positions:
  * root at the centre, similar molecules on an inner ring, rules on an outer ring,
- * and each rule's similar molecules fanned out on a third ring within the rule's angular wedge.
+ * and each rule's similar molecules arranged around that rule, on an arc opening away from the root.
  */
 export function buildGraph(result: RaResponse): ElementDefinition[] {
   const els: ElementDefinition[] = [];
@@ -55,33 +60,44 @@ export function buildGraph(result: RaResponse): ElementDefinition[] {
   sims.forEach((s, i) => {
     const id = `sm-${i}`;
     node(
-      { id, kind: 'molecule', label: s.molecule.cas || s.molecule.smiles, image: toDataUri(s.molecule.image), color: toCssColor(s.molecule.color), details: s },
+      { id, kind: 'molecule', label: s.molecule.cas || s.molecule.smiles, image: toDataUri(s.molecule.image), color: toCssColor(s.molecule.color), similarity: s.similarity, details: s },
       polar(r1, -Math.PI / 2 + stepIn * (i + 0.5)),
     );
     edge('root', id, s.similarity);
   });
 
-  // Outer ring: rules, each with a wedge proportional to its number of children.
-  const weights = rules.map((r) => Math.max(1, r.similarMolecules?.length ?? 0));
-  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
-  const r2 = Math.max(r1 + RING_GAP, radiusFor(rules.length, RULE_SIZE));
-  const r3 = Math.max(r2 + RING_GAP, radiusFor(totalWeight));
+  // Each rule is the centre of its own cluster: its similar molecules sit on a small circle around it,
+  // on an arc that opens away from the root (so they don't overlap the rule's edge from the centre).
+  const clusters = rules.map((rule) => {
+    const n = rule.similarMolecules?.length ?? 0;
+    const arc = Math.min(CLUSTER_MAX_ARC, n * CLUSTER_STEP); // angular span actually used
+    const rc = n === 0 ? 0 : Math.max(MIN_RC, (n * NODE_SIZE * 1.3) / arc);
+    // Diameter of the cluster's footprint, used to give each rule enough room on its ring.
+    const footprint = Math.max(RULE_SIZE, 2 * (rc + NODE_SIZE)) + CLUSTER_GAP;
+    return { n, arc, rc, footprint };
+  });
+  const totalFootprint = clusters.reduce((a, c) => a + c.footprint, 0) || 1;
+  const maxRc = Math.max(0, ...clusters.map((c) => c.rc));
+  // The arc reaches back towards the root by at most rc·|cos(arc/2)|, so keep the rule ring far enough out.
+  const inwardReach = maxRc * Math.max(0, -Math.cos(CLUSTER_MAX_ARC / 2));
+  const r2 = Math.max(r1 + RING_GAP + inwardReach, totalFootprint / (2 * Math.PI));
+
   let start = -Math.PI / 2;
   rules.forEach((rule, i) => {
-    const wedge = (2 * Math.PI * weights[i]) / totalWeight;
+    const { n, arc, rc, footprint } = clusters[i];
+    const wedge = (2 * Math.PI * footprint) / totalFootprint;
+    const angle = start + wedge / 2; // direction from root to this rule (= outward direction of its cluster)
+    const center = polar(r2, angle);
     const id = `rule-${i}`;
-    node(
-      { id, kind: 'rule', label: rule.name, image: toDataUri(rule.image), details: rule },
-      polar(r2, start + wedge / 2),
-    );
+    node({ id, kind: 'rule', label: rule.name, image: toDataUri(rule.image), color: toCssColor(rule.color), details: rule }, center);
     edge('root', id);
 
-    const children = rule.similarMolecules ?? [];
-    children.forEach((s, j) => {
+    (rule.similarMolecules ?? []).forEach((s, j) => {
       const cid = `${id}-sm-${j}`;
+      const offset = polar(rc, angle + arc * ((j + 0.5) / n - 0.5));
       node(
-        { id: cid, kind: 'rule-molecule', label: s.molecule.cas || s.molecule.smiles, image: toDataUri(s.molecule.image), color: toCssColor(s.molecule.color), details: s },
-        polar(r3, start + (wedge * (j + 0.5)) / children.length),
+        { id: cid, kind: 'rule-molecule', label: s.molecule.cas || s.molecule.smiles, image: toDataUri(s.molecule.image), color: toCssColor(s.molecule.color), similarity: s.similarity, details: s },
+        { x: center.x + offset.x, y: center.y + offset.y },
       );
       edge(id, cid, s.similarity);
     });

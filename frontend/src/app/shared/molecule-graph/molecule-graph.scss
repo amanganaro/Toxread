@@ -1,5 +1,6 @@
 .host { position: relative; height: 700px; overflow: hidden; }
-.graph { width: 100%; height: 100%; }
+// z-index: 0 creates a stacking context, so Cytoscape's canvases (z-index 1..3) stay below the legend.
+.graph { position: relative; z-index: 0; width: 100%; height: 100%; }
 
 .tooltip {
   position: absolute;
@@ -22,10 +23,21 @@
 }
 
 .legend {
-  position: absolute; left: 8px; top: 8px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem;
+  position: absolute; z-index: 1; left: 8px; top: 8px; margin: 0; padding: 0.4rem 0.5rem; list-style: none; font-size: 0.8rem;
+  // Readable when edges/nodes pass behind it; clicks and drags go through to the graph.
+  background: rgba(255, 255, 255, 0.85); border-radius: 6px; pointer-events: none;
   li { display: flex; align-items: center; gap: 0.4rem; }
   .dot { width: 12px; height: 12px; display: inline-block; flex: none; border-radius: 50%; margin: 0 2px; }
   .root { border-radius: 1; border: 0px #2e7d32; background: #e8f5e9; box-sizing: border-box; margin: 0 2px; }
-  .mol { width: 10px; height: 10px; background: #1976d2; margin: 0 3px; }
-  .rule { width: 16px; height: 10px; border-radius: 0; border: 2px solid #2e7d32; background: #e8f5e9; box-sizing: border-box; margin: 0; }
+  // Molecules and rules are coloured per node, so their legend entries show only the shape.
+  .mol { width: 10px; height: 10px; background: #fff; border: 1.5px solid #555; box-sizing: border-box; margin: 0 3px; }
+  .rule { width: 16px; height: 10px; border-radius: 3px; border: 1.5px solid #555; background: #fff; box-sizing: border-box; margin: 0; }
+  .hint { display: block; margin-top: 0.4rem; color: #555; font-size: 0.75rem; line-height: 1.3; }
+  // Experimental-value colour scale (max on top, min at the bottom).
+  .gradient { align-items: stretch; margin-top: 0.5rem; }
+  .bar { width: 14px; height: 140px; flex: none; border: 1px solid #333; }
+  .labels { display: flex; flex-direction: column; justify-content: space-between; }
+  // Categorical colour key: one coloured dot per experimental class.
+  .category .dot { border: 1px solid #333; box-sizing: border-box; }
+  .hint + .category { margin-top: 0.3rem; }
 }

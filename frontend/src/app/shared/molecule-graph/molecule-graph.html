@@ -5,6 +5,20 @@
     <li><span class="dot root" [style.background]="rootColor()"></span>Input molecule</li>
     <li><span class="dot mol"></span>Similar molecule</li>
     <li><span class="dot rule"></span>Rule</li>
+    <li class="hint">Fill colour = experimental value<br />Molecule size = similarity</li>
+    @if (gradientBar(); as g) {
+      <li class="gradient" title="Similar molecules are coloured by their experimental value">
+        <span class="bar" [style.background]="g.background"></span>
+        <span class="labels">
+          <span>{{ g.maxTitle }}</span>
+          <span>{{ g.midTitle }}</span>
+          <span>{{ g.minTitle }}</span>
+        </span>
+      </li>
+    }
+    @for (c of categories(); track c.label) {
+      <li class="category"><span class="dot" [style.background]="c.color"></span>{{ c.label }}</li>
+    }
   </ul>
 
   @if (hovered(); as h) {

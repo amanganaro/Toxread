@@ -36,3 +36,14 @@ body {
   margin: 0;
   height: 100%;
 }
+
+:root {
+  @include mat.form-field-overrides((
+          outlined-container-shape: 5px,
+          container-height: 25px,
+          filled-label-display: absolute,
+          container-vertical-padding: 2px,
+          outlined-label-text-size: 15px,
+          outlined-label-text-populated-size: 15px
+  ));
+}

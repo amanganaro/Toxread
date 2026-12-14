@@ -1,4 +1,8 @@
-:host { display: grid; gap: 1.25rem; }
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: 1.25rem;
+}
 
 .card {
   border: 1px solid #ddd;
@@ -13,7 +17,17 @@
   align-items: start;
 }
 
-.prediction { font-size: 1.15rem; }
+.prediction p{
+  font-size: 1.15rem;
+  white-space: pre-line;
+}
+
+.prediction-string p{
+  padding-left: 20px;
+  font-size: 1.15rem !important;
+}
+
+
 
 dl {
   display: grid;

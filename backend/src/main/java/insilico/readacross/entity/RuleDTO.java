@@ -22,4 +22,6 @@ public class RuleDTO {
     private double sizeFactor;
     private List<SimilarMoleculeDTO> similarMolecules;
     private InterpolationDTO interpolationDTO;
+    /** Rule colour (sRGB components 0..1) computed by the endpoint, e.g. from the mean experimental value. */
+    private float[] color;
 }

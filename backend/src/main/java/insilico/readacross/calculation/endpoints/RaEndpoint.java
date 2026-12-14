@@ -6,6 +6,7 @@ import insilico.core.molecule.conversion.SmilesMolecule;
 import insilico.core.similarity.ScreeningFingerprint;
 import insilico.core.similarity.SimilarityDescriptorsBuilder;
 import insilico.core.tools.utils.GeneralUtilities;
+import insilico.readacross.calculation.endpoints.utils.RaColorCategory;
 import insilico.readacross.calculation.endpoints.utils.RaColorGradient;
 import insilico.core.alerts.iAlertBlock;
 import insilico.readacross.database.iDBConnector;
@@ -28,6 +29,10 @@ import java.io.InputStreamReader;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 
 /**
  *
@@ -161,7 +166,43 @@ public abstract class RaEndpoint {
     public boolean HasPrediction() {
         return this.HasPrediction;
     }
-    
+
+    private List<RaColorCategory> ColorCategories;
+
+    /**
+     * Colour key for endpoints whose experimental values are classes (e.g. nP / P / vP).
+     * Built from the class labels of the endpoint's data type: each class value is coloured with
+     * {@link #getColorForMolecule(dbValue)}, and classes sharing a colour are merged into one entry.
+     * Grey (used for unknown values) is left out. Empty for gradient and quantitative endpoints.
+     *
+     * @return the colour categories, ordered by class value
+     */
+    public synchronized List<RaColorCategory> getColorCategories() {
+        if (ColorCategories != null)
+            return ColorCategories;
+        List<RaColorCategory> res = new ArrayList<>();
+        try {
+            ArrayList<dbValue> values = DBconn.GetAllValuesForEndpoint(EndpointId);
+            dbDataType dataType = values.isEmpty() ? null : DBconn.GetDataType(values.get(0).DataTypeId);
+            if (!HasGradient() && dataType != null && !dataType.ClassLabels.isEmpty()) {
+                Map<Color, List<String>> byColor = new LinkedHashMap<>();
+                for (Double classValue : new TreeSet<>(dataType.ClassLabels.keySet())) {
+                    dbValue probe = new dbValue();
+                    probe.Value = classValue;
+                    Color color = getColorForMolecule(probe);
+                    if (color == null || Color.GRAY.equals(color))
+                        continue;
+                    byColor.computeIfAbsent(color, c -> new ArrayList<>()).add(dataType.ClassLabels.get(classValue));
+                }
+                byColor.forEach((color, labels) -> res.add(new RaColorCategory(color, String.join(", ", labels))));
+            }
+        } catch (Exception ex) {
+            // No key available: the legend simply shows none.
+        }
+        ColorCategories = res;
+        return ColorCategories;
+    }
+
     public abstract String FormatValue(double Val);
 
 

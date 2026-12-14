@@ -3,7 +3,7 @@
         <mat-panel-title> Compute a new molecule </mat-panel-title>
     </mat-expansion-panel-header>
     <form [formGroup]="form" (ngSubmit)="submit()" class="form">
-        <mat-form-field class="example-full-width" appearance="outline">
+        <mat-form-field class="example-full-width" appearance="outline" subscriptSizing="dynamic">
             <mat-label>SMILES</mat-label>
             <input matInput type="text" formControlName="smiles" placeholder="e.g. c1ccccc1O" autocomplete="off" />
             @if (form.controls.smiles.touched && form.controls.smiles.invalid) {
@@ -11,7 +11,7 @@
             }
         </mat-form-field>
 
-        <mat-form-field class="example-full-width" appearance="outline">
+        <mat-form-field class="example-full-width" appearance="outline" subscriptSizing="dynamic">
             <mat-label>Endpoint</mat-label>
             <mat-select formControlName="endpoint">
                 @switch (endpointsState().status) {
@@ -43,7 +43,7 @@
             }
         </mat-form-field>
 
-        <mat-form-field class="example-full-width" appearance="outline">
+        <mat-form-field class="example-full-width" appearance="outline" subscriptSizing="dynamic">
             <mat-label>Number of similar molecules</mat-label>
             <input matInput type="number" formControlName="numSimilarMolecules" min="1" max="20" />
             @if (form.controls.numSimilarMolecules.touched && form.controls.numSimilarMolecules.invalid) {

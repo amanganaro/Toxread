@@ -50,6 +50,17 @@ export interface Rule {
   sizeFactor: number;
   similarMolecules: SimilarMolecule[];
   interpolationDTO: Interpolation | null;
+  color?: number[] | null;
+}
+
+/** Colour scale of the experimental values (sRGB components 0..1), with the label of each stop. */
+export interface Gradient {
+  minColor: number[];
+  midColor: number[];
+  maxColor: number[];
+  minTitle: string;
+  midTitle: string;
+  maxTitle: string;
 }
 
 export interface RaResponse {
@@ -59,4 +70,13 @@ export interface RaResponse {
   similarMolecules: SimilarMolecule[];
   rules: Rule[];
   interpolation: Interpolation[];
+  /** Null when the endpoint has no colour gradient. */
+  gradient?: Gradient | null;
+  /** Colour key for categorical endpoints (e.g. nP / P / vP); empty when the endpoint uses a gradient. */
+  categories?: ColorCategory[];
+}
+
+export interface ColorCategory {
+  color: number[];
+  label: string;
 }

@@ -17,4 +17,8 @@ public class RaResponse {
     private List<SimilarMoleculeDTO> similarMolecules;
     private List<RuleDTO> rules;
     private List<InterpolationDTO> interpolation;
+    /** Colour scale for the experimental values; null when the endpoint has no gradient. */
+    private GradientDTO gradient;
+    /** Colour key for categorical endpoints (e.g. nP / P / vP); empty when the endpoint uses a gradient. */
+    private List<ColorCategoryDTO> categories;
 }

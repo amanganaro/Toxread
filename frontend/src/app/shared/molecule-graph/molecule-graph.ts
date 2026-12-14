@@ -27,6 +27,24 @@ export class MoleculeGraph implements OnDestroy {
   /** Colour of the root molecule, used by the legend (falls back to the default root red). */
   protected readonly rootColor = computed(() => toCssColor(this.result().molecule.color) ?? '#d32f2f');
 
+  /** Legend bar for the experimental-value gradient: max at the top, min at the bottom (as in the legacy UI). */
+  protected readonly gradientBar = computed(() => {
+    const g = this.result().gradient;
+    if (!g) return null;
+    const [max, mid, min] = [g.maxColor, g.midColor, g.minColor].map((c) => toCssColor(c) ?? '#999');
+    return {
+      background: `linear-gradient(to bottom, ${max}, ${mid}, ${min})`,
+      maxTitle: g.maxTitle,
+      midTitle: g.midTitle,
+      minTitle: g.minTitle,
+    };
+  });
+
+  /** Colour key for categorical endpoints (shown instead of the gradient bar). */
+  protected readonly categories = computed(() =>
+    (this.result().categories ?? []).map((c) => ({ color: toCssColor(c.color) ?? '#999', label: c.label })),
+  );
+
   protected readonly hovered = signal<Hovered | null>(null);
   protected readonly tooltipPos = signal({ left: 0, top: 0, ready: false });
 
@@ -40,38 +58,85 @@ export class MoleculeGraph implements OnDestroy {
       const cy = cytoscape({
         container: el,
         elements: buildGraph(result),
-        layout: { name: 'preset' },
+        // fit: false, otherwise the preset layout fits the graph to the viewport and overrides `zoom` below.
+        layout: { name: 'preset', fit: false },
         autoungrabify: true,
+        zoom: 1,
         minZoom: 0.2,
         maxZoom: 3,
+        motionBlur: true,
         style: [
           {
             selector: 'node',
             style: {
-              width: 26, height: 26, shape: 'ellipse',
-              'background-color': '#1976d2', 'border-width': 0,
-              label: 'data(label)', 'font-size': 16, 'text-valign': 'bottom', 'text-margin-y': 4,
-              'text-wrap': 'ellipsis', 'text-max-width': '100px',
+              width: 26,
+              height: 26,
+              shape: 'ellipse',
+              'background-color': '#1976d2',
+              'border-width': 2,
+              'border-color': '#fff',
+              label: 'data(label)',
+              'font-size': 16,
+              'text-valign': 'bottom',
+              'text-margin-y': 4,
+              'text-wrap': 'ellipsis',
+              'text-max-width': '100px',
             },
           },
-          { selector: 'node[kind = "root"]', style: { width: 40, height: 40, 'background-color': '#d32f2f' } },
-          { selector: 'node[color]', style: { 'background-color': 'data(color)' } },
+          {
+            selector: 'node[kind = "root"]',
+            style: {
+              width: 40,
+              height: 40,
+              'background-color': '#d32f2f'
+            }
+          },
+          {
+            selector: 'node[color]',
+            style: {
+              'background-color': 'data(color)'
+            }
+          },
           {
             selector: 'node[kind = "rule"]',
             style: {
-              shape: 'rectangle', width: 100, height: 45,
-              'background-color': '#e8f5e9', 'border-width': 2, 'border-color': '#2e7d32',
-              'text-valign': 'center', 'text-margin-y': 0, 'font-size': 16,
-              'text-wrap': 'ellipsis', 'text-max-width': '100px',
+              shape: 'round-rectangle',
+              width: 100,
+              height: 45,
+              'background-color': '#e8f5e9',
+              'border-width': 2,
+              'border-color': '#fff',
+              'text-valign': 'center',
+              'text-margin-y': 0,
+              'font-size': 16,
+              'text-wrap': 'ellipsis',
+              'text-max-width': '100px',
             },
           },
+          { selector: 'node[kind = "rule"][color]', style: { 'background-color': 'data(color)' } },
           { selector: 'node[kind = "rule-molecule"]', style: { width: 20, height: 20 } },
-          { selector: 'node:active, node:selected', style: { 'overlay-opacity': 0 } },
-          { selector: 'node:active', style: { 'border-width': 3, 'border-color': '#333' } },
-          { selector: 'edge', style: { width: 1.5, 'line-color': '#bbb', 'curve-style': 'straight' } },
-          { selector: 'edge[weight]', style: { width: 'mapData(weight, 0, 1, 1, 5)' } },
+          // Similar molecules: size grows with similarity (0 -> 3px, 1 -> 40px). The root has no similarity, so it keeps its size.
+          {
+            selector: 'node[similarity]',
+            style: {
+              width: 'mapData(similarity, 0, 1, 3, 40)',
+              height: 'mapData(similarity, 0, 1, 3, 40)',
+            },
+          },
+          { selector: 'node:active, node:selected',
+            style: { 'overlay-opacity': 0 }
+          },
+          { selector: 'node:active',
+            style: { 'border-width': 1, 'border-color': '#005570' }
+          },
+          { selector: 'edge',
+            style: { width: 1.25, 'line-color': '#005570', 'curve-style': 'unbundled-bezier' }
+          },
         ],
       });
+      // Without fit the pan stays at (0,0), which puts the root in the top-left corner.
+      // center() with no argument centres the bounding box of the whole graph in the panel (zoom unchanged).
+      cy.center();
 
       cy.on('mouseover', 'node', (evt) => {
         const pos = evt.renderedPosition;

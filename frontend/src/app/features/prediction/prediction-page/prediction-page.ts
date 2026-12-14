@@ -37,6 +37,7 @@ export class PredictionPage {
     this.api.compute(request).subscribe({
       next: (r) => {
         this.result.set(r);
+        console.log(this.result())
         this.loading.set(false);
       },
       error: (e: Error) => {

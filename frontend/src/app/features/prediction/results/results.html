@@ -1,49 +1,83 @@
-<section class="card summary">
-  <app-molecule-image [image]="result().molecule.image" alt="Input molecule" />
-  <div>
-    <h2>{{ result().endpoint }}</h2>
-    <p class="prediction">Prediction: <strong>{{ result().prediction }}</strong></p>
-    <dl>
-      <dt>SMILES</dt><dd>{{ result().molecule.smiles }}</dd>
-      @if (result().molecule.cas) { <dt>CAS</dt><dd>{{ result().molecule.cas }}</dd> }
-      @if (result().molecule.mw !== null) { <dt>MW</dt><dd>{{ result().molecule.mw | number: '1.2-2' }}</dd> }
-      @if (result().molecule.logP !== null) {
-        <dt>LogP</dt>
-        <dd>{{ result().molecule.logP | number: '1.2-2' }} ({{ result().molecule.logPExperimental ? 'experimental' : 'predicted' }})</dd>
-      }
-    </dl>
-  </div>
-</section>
 
-<section class="card">
-  <h3>Similarity &amp; rules graph</h3>
-  <app-molecule-graph [result]="result()" />
-</section>
+<mat-expansion-panel  expanded="true">
+    <mat-expansion-panel-header>
+        <mat-panel-title>Endpoint results</mat-panel-title>
+    </mat-expansion-panel-header>
+    <div class="summary">
+    <app-molecule-image [image]="result().molecule.image" alt="Input molecule" />
+        <div>
+            <h2>{{ result().endpoint }}</h2>
+            <div class="prediction"><b>Prediction:</b>
+                <div class="prediction-string">
+                    <p>{{ result().prediction }}</p>
+                </div>
 
-<section class="card">
-  <h3>Similar molecules</h3>
-  @if (result().similarMolecules.length) {
-    <table>
-      <thead><tr><th>Structure</th><th>CAS</th><th>SMILES</th><th>Similarity</th><th>Experimental value</th></tr></thead>
-      <tbody>
-        @for (s of result().similarMolecules; track $index) {
-          <tr>
-            <td class="img"><app-molecule-image [image]="s.molecule.image" /></td>
-            <td>{{ s.molecule.cas }}</td>
-            <td class="smiles">{{ s.molecule.smiles }}</td>
-            <td>{{ s.similarity | number: '1.3-3' }}</td>
-            <td>{{ s.expValueFormatted }}</td>
-          </tr>
-        }
-      </tbody>
+            </div>
+            <dl>
+              <dt>SMILES</dt><dd>{{ result().molecule.smiles }}</dd>
+              @if (result().molecule.cas) { <dt>CAS</dt><dd>{{ result().molecule.cas }}</dd> }
+              @if (result().molecule.mw !== null) { <dt>MW</dt><dd>{{ result().molecule.mw | number: '1.2-2' }}</dd> }
+              @if (result().molecule.logP !== null) {
+                <dt>LogP</dt>
+                <dd>{{ result().molecule.logP | number: '1.2-2' }} ({{ result().molecule.logPExperimental ? 'experimental' : 'predicted' }})</dd>
+              }
+            </dl>
+        </div>
+    </div>
+</mat-expansion-panel>
+
+<mat-expansion-panel expanded="true">
+    <mat-expansion-panel-header>
+        <mat-panel-title>Similarity &amp; rules graph</mat-panel-title>
+    </mat-expansion-panel-header>
+    <app-molecule-graph [result]="result()" />
+
+</mat-expansion-panel>
+
+<mat-expansion-panel expanded="true">
+    <mat-expansion-panel-header>
+        <mat-panel-title>Similar molecules</mat-panel-title>
+    </mat-expansion-panel-header>
+
+
+    <table mat-table [dataSource]="result().similarMolecules" class="mat-shadow-2">
+        <ng-container matColumnDef="structure">
+            <th mat-header-cell *matHeaderCellDef> Structure </th>
+            <td mat-cell *matCellDef="let element" class="img">
+                <app-molecule-image [image]="element.molecule.image" />
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="cas">
+            <th mat-header-cell *matHeaderCellDef> CAS </th>
+            <td mat-cell *matCellDef="let element"> {{element.molecule.cas}} </td>
+        </ng-container>
+        <ng-container matColumnDef="smiles">
+            <th mat-header-cell *matHeaderCellDef> SMILES </th>
+            <td mat-cell *matCellDef="let element"> {{element.molecule.smiles}} </td>
+        </ng-container>
+        <ng-container matColumnDef="similarity">
+            <th mat-header-cell *matHeaderCellDef> Similarity </th>
+            <td mat-cell *matCellDef="let element"> {{element.similarity | number: '1.3-3'}} </td>
+        </ng-container>
+        <ng-container matColumnDef="experimental_value">
+            <th mat-header-cell *matHeaderCellDef> Experimental value </th>
+            <td mat-cell *matCellDef="let element"> {{element.expValueFormatted}} </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="similarityColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: similarityColumns"></tr>
+        <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell" [attr.colspan]="similarityColumns.length">
+                No similar molecules found.
+            </td>
+        </tr>
     </table>
-  } @else {
-    <p>No similar molecules found.</p>
-  }
-</section>
+</mat-expansion-panel>
 
-<section class="card">
-  <h3>Rules (structural alerts)</h3>
+<mat-expansion-panel  expanded="true">
+    <mat-expansion-panel-header>
+        <mat-panel-title>Rules (structural alerts)</mat-panel-title>
+    </mat-expansion-panel-header>
+
   @for (rule of result().rules; track $index) {
     <details class="rule">
       <summary>{{ rule.name }}</summary>
@@ -57,18 +91,32 @@
           @if (rule.fisher) { <dt>Fisher</dt><dd>{{ rule.fisher }}</dd> }
         </dl>
         @if (rule.similarMolecules?.length) {
-          <table>
-            <thead><tr><th>Structure</th><th>CAS</th><th>Similarity</th><th>Experimental value</th></tr></thead>
-            <tbody>
-              @for (s of rule.similarMolecules; track $index) {
-                <tr>
-                  <td class="img"><app-molecule-image [image]="s.molecule.image" /></td>
-                  <td>{{ s.molecule.cas }}</td>
-                  <td>{{ s.similarity | number: '1.3-3' }}</td>
-                  <td>{{ s.expValueFormatted }}</td>
-                </tr>
-              }
-            </tbody>
+          <table mat-table [dataSource]="rule.similarMolecules" class="mat-shadow-2">
+              <ng-container matColumnDef="structure">
+                  <th mat-header-cell *matHeaderCellDef> Structure </th>
+                  <td mat-cell *matCellDef="let element" class="img">
+                      <app-molecule-image [image]="element.molecule.image" />
+                  </td>
+              </ng-container>
+              <ng-container matColumnDef="cas">
+                  <th mat-header-cell *matHeaderCellDef> CAS </th>
+                  <td mat-cell *matCellDef="let element"> {{element.molecule.cas}} </td>
+              </ng-container>
+              <ng-container matColumnDef="similarity">
+                  <th mat-header-cell *matHeaderCellDef> Similarity </th>
+                  <td mat-cell *matCellDef="let element"> {{element.similarity | number: '1.3-3'}} </td>
+              </ng-container>
+              <ng-container matColumnDef="experimental_value">
+                  <th mat-header-cell *matHeaderCellDef> Experimental value </th>
+                  <td mat-cell *matCellDef="let element"> {{element.expValueFormatted}} </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="rulesColumns; sticky: true"></tr>
+              <tr mat-row *matRowDef="let row; columns: rulesColumns"></tr>
+              <tr class="mat-row" *matNoDataRow>
+                  <td class="mat-cell" [attr.colspan]="rulesColumns.length">
+                      No similar molecules found.
+                  </td>
+              </tr>
           </table>
         }
         @if (rule.interpolationDTO; as chart) {
@@ -79,13 +127,15 @@
   } @empty {
     <p>No rules matched.</p>
   }
-</section>
+</mat-expansion-panel>
 
 @if (result().interpolation.length) {
-  <section class="card">
-    <h3>Interpolation</h3>
-    @for (chart of result().interpolation; track $index) {
-      <app-interpolation-chart [data]="chart" />
-      }
-    </section>
-  }
+    <mat-expansion-panel  expanded="true">
+        <mat-expansion-panel-header>
+            <mat-panel-title>Interpolation</mat-panel-title>
+        </mat-expansion-panel-header>
+        @for (chart of result().interpolation; track $index) {
+          <app-interpolation-chart [data]="chart" />
+          }
+    </mat-expansion-panel>
+}

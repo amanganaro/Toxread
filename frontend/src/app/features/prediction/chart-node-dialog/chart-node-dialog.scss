@@ -1,0 +1,25 @@
+p { margin: 0.5rem 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.75rem; margin: 0.5rem 0 0; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+.smiles { word-break: break-all; }
+
+.title{
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+mat-dialog-content, h2{
+  background-color: #f1f1f1;
+}
+
+h2{
+  line-height: 10px !important;
+}
+
+.mat-mdc-dialog-title{
+  margin: 0;
+  padding: 0 20px 0 20px;
+}

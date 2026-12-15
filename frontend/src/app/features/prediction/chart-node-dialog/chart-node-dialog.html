@@ -1,0 +1,51 @@
+<h2 mat-dialog-title
+    cdkDrag
+    cdkDragRootElement=".cdk-overlay-pane"
+    cdkDragHandle>
+    <div class="title">
+        <p>Molecule information</p>
+        <button mat-icon-button (click)="close()"><mat-icon>close</mat-icon></button>
+    </div>
+
+</h2>
+<mat-dialog-content>
+    <div>
+        @switch (h.kind) {
+            @case ('root') {
+                <app-molecule-image [image]="asMolecule(h).image" alt="Input molecule" />
+                <dl>
+                    <dt>SMILES</dt><dd class="smiles">{{ asMolecule(h).smiles }}</dd>
+                    @if (asMolecule(h).cas) { <dt>CAS</dt><dd>{{ asMolecule(h).cas }}</dd> }
+                    @if (asMolecule(h).mw !== null) { <dt>MW</dt><dd>{{ asMolecule(h).mw | number: '1.2-2' }}</dd> }
+                    @if (asMolecule(h).logP !== null) {
+                        <dt>LogP</dt>
+                        <dd>{{ asMolecule(h).logP | number: '1.2-2' }} ({{ asMolecule(h).logPExperimental ? 'experimental' : 'predicted' }})</dd>
+                    }
+                </dl>
+            }
+            @case ('rule') {
+                <strong>{{ asRule(h).name }}</strong>
+                <app-molecule-image [image]="asRule(h).image" alt="Rule" />
+                <p>{{ asRule(h).description }}</p>
+                <dl>
+                    <dt>SMARTS</dt><dd class="smiles">{{ asRule(h).smarts }}</dd>
+                    <dt>Accuracy</dt><dd>{{ asRule(h).experimentalAccuracy }}</dd>
+                    <dt>Accuracy (biocide)</dt><dd>{{ asRule(h).experimentalAccuracyBiocide }}</dd>
+                    <dt>Fisher</dt><dd>{{ asRule(h).fisher }}</dd>
+                    <dt>Shape</dt><dd>{{ asRule(h).shape }}</dd>
+                    <dt>Size factor</dt><dd>{{ asRule(h).sizeFactor | number: '1.0-3' }}</dd>
+                    <dt>Similar molecules</dt><dd>{{ asRule(h).similarMolecules.length }}</dd>
+                </dl>
+            }
+            @default {
+                <app-molecule-image [image]="asSimilar(h).molecule.image" alt="Similar molecule" />
+                <dl>
+                    <dt>SMILES</dt><dd class="smiles">{{ asSimilar(h).molecule.smiles }}</dd>
+                    @if (asSimilar(h).molecule.cas) { <dt>CAS</dt><dd>{{ asSimilar(h).molecule.cas }}</dd> }
+                    <dt>Similarity</dt><dd>{{ asSimilar(h).similarity | number: '1.3-3' }}</dd>
+                    <dt>Experimental value</dt><dd>{{ asSimilar(h).expValueFormatted }}</dd>
+                </dl>
+            }
+        }
+    </div>
+</mat-dialog-content>

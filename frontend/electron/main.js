@@ -1,5 +1,7 @@
-const { app, BrowserWindow, dialog, session , shell, ipcMain, globalShortcut } = require("electron");
+const { app, BrowserWindow, dialog, session , shell, ipcMain, globalShortcut, protocol, net } = require("electron");
 const path = require("path");
+const fs = require("fs");
+const { pathToFileURL } = require("url");
 const { spawn, exec } = require('child_process');
 const kill = require('tree-kill');
 const isDev = !app.isPackaged;
@@ -13,8 +15,8 @@ const openJDKPath = process.platform === 'darwin' ?
         : path.join(process.resourcesPath, 'jdk-25.0.1', 'bin', 'java.exe');
 
 const springBootJarPath = isDev
-    ? path.join(__dirname, 'java', 'Toxread-0.26.jar')
-    : path.join(process.resourcesPath, 'Toxread-0.26.jar');
+    ? path.join(__dirname, 'java', 'Toxread-0.28.jar')
+    : path.join(process.resourcesPath, 'Toxread-0.28.jar');
 const springBootPort = 8080;
 const backendReadinessUrl = `http://127.0.0.1:${springBootPort}/actuator/health/readiness`;
 const backendStartTimeoutMs = 3 * 60 * 1000;
@@ -27,6 +29,41 @@ let mainWindow = null;
 
 const http = require('http');
 const portscanner = require('portscanner');
+
+// The Angular build is served through a custom "app://" protocol instead of file://.
+// Angular emits ES module scripts, which Chromium blocks on file:// (origin "null"),
+// especially with the GrantFileProtocolExtraPrivileges fuse disabled.
+// main.js lives in frontend/electron, the Angular build in frontend/dist/toxread-frontend
+const APP_SCHEME = 'app';
+const APP_HOST = 'toxread';
+const frontendDistDir = path.join(__dirname, '..', 'dist', 'toxread-frontend', 'browser');
+
+// Must run before the app is ready
+protocol.registerSchemesAsPrivileged([{
+    scheme: APP_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+}]);
+
+function registerAppProtocol() {
+    protocol.handle(APP_SCHEME, (request) => {
+        const { host, pathname } = new URL(request.url);
+        if (host !== APP_HOST) return new Response('Not found', { status: 404 });
+
+        const relativePath = decodeURIComponent(pathname).replace(/^\/+/, '') || 'index.html';
+        const filePath = path.resolve(frontendDistDir, relativePath);
+
+        // Block path traversal outside the Angular build folder
+        if (filePath !== frontendDistDir && !filePath.startsWith(frontendDistDir + path.sep)) {
+            return new Response('Forbidden', { status: 403 });
+        }
+
+        // Unknown paths (Angular client-side routes) fall back to index.html
+        const target = fs.existsSync(filePath) && fs.statSync(filePath).isFile()
+            ? filePath
+            : path.join(frontendDistDir, 'index.html');
+        return net.fetch(pathToFileURL(target).toString());
+    });
+}
 
 // Handle Squirrel.Windows install/update/uninstall events before anything else.
 // Squirrel launches the app with these arguments; we must do our work and quit.
@@ -68,8 +105,17 @@ function handleSquirrelEvent() {
             return true;
 
         case '--squirrel-firstrun':
-            // First launch after install: clean up and let the app start normally
-            return false;
+            // First launch after install
+            app.whenReady().then(() => {
+                dialog.showMessageBoxSync({
+                    message: "ToxRead installed correctly. Application shortcut added to the desktop.",
+                    type: "info",
+                    title: "Information"
+                });
+
+                app.quit();
+                return true;
+            });
     }
     return false;
 }
@@ -257,8 +303,7 @@ function createWindow() {
         closeSplashWindow();
     });
 
-    // main.js lives in frontend/electron, the Angular build in frontend/dist/toxread-frontend
-    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'toxread-frontend', 'browser', 'index.html'));
+    mainWindow.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`);
 
     mainWindow.on('close', function(event){
 
@@ -291,6 +336,7 @@ function createWindow() {
 
 
 app.whenReady().then(() => {
+    registerAppProtocol();
     startApplication();  // Start Spring Boot, wait until ready, then open the UI
 
     if (process.platform === 'darwin') {
@@ -345,11 +391,8 @@ app.on('before-quit', (event) => {
     isQuitting = true;
     if (springBootProcess && !backendExited) {
         console.log("Killing Spring Boot process...");
-        console.log(springBootProcess.pid);
         if(process.platform === 'win32') {
-
             exec("taskkill /pid "+ springBootProcess.pid +" /T /F")
-
         }
         else {
             kill(springBootProcess.pid, 'SIGTERM', (err) => {

@@ -1,9 +1,23 @@
-import { Component, ElementRef, OnDestroy, computed, effect, input, signal, viewChild } from '@angular/core';
+import {Component, ElementRef, OnDestroy, computed, effect, input, signal, viewChild, inject} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import cytoscape from 'cytoscape';
 import { Molecule, RaResponse, Rule, SimilarMolecule } from '../../core/models/toxread.models';
 import { MoleculeImage } from '../molecule-image/molecule-image';
 import { GraphNodeData, buildGraph, toCssColor } from './molecule-graph.model';
+import {MatDialog} from "@angular/material/dialog";
+import {ChartNodeDialog} from "../../features/prediction/chart-node-dialog/chart-node-dialog";
+import {Overlay} from "@angular/cdk/overlay";
+
+const NODE_MAX_SIZE = 40;
+const SIM_MIN_SIZE = 3; // px at similarity 0
+const SIM_MAX_SIZE = NODE_MAX_SIZE; // px at similarity 1 (keep in sync with NODE_SIZE in molecule-graph.model.ts)
+const SIM_GROWTH = 3; // steepness of the exponential curve: higher = more contrast between high similarities
+
+const similaritySize = (similarity: number): number => {
+  const s = Math.min(1, Math.max(0, Number(similarity) || 0));
+  const t = Math.expm1(SIM_GROWTH * s) / Math.expm1(SIM_GROWTH);
+  return SIM_MIN_SIZE + (SIM_MAX_SIZE - SIM_MIN_SIZE) * t;
+};
 
 interface Hovered {
   data: GraphNodeData;
@@ -48,6 +62,10 @@ export class MoleculeGraph implements OnDestroy {
   protected readonly hovered = signal<Hovered | null>(null);
   protected readonly tooltipPos = signal({ left: 0, top: 0, ready: false });
 
+  readonly dialog = inject(MatDialog);
+  private overlay = inject(Overlay);
+
+
   constructor() {
     effect(() => {
       const result = this.result();
@@ -69,12 +87,12 @@ export class MoleculeGraph implements OnDestroy {
           {
             selector: 'node',
             style: {
-              width: 26,
-              height: 26,
+              width: NODE_MAX_SIZE,
+              height: NODE_MAX_SIZE,
               shape: 'ellipse',
               'background-color': '#1976d2',
               'border-width': 2,
-              'border-color': '#fff',
+              'border-color': 'transparent',
               label: 'data(label)',
               'font-size': 16,
               'text-valign': 'bottom',
@@ -86,8 +104,8 @@ export class MoleculeGraph implements OnDestroy {
           {
             selector: 'node[kind = "root"]',
             style: {
-              width: 40,
-              height: 40,
+              width: NODE_MAX_SIZE,
+              height: NODE_MAX_SIZE,
               'background-color': '#d32f2f'
             }
           },
@@ -105,7 +123,7 @@ export class MoleculeGraph implements OnDestroy {
               height: 45,
               'background-color': '#e8f5e9',
               'border-width': 2,
-              'border-color': '#fff',
+              'border-color': 'transparent',
               'text-valign': 'center',
               'text-margin-y': 0,
               'font-size': 16,
@@ -114,13 +132,16 @@ export class MoleculeGraph implements OnDestroy {
             },
           },
           { selector: 'node[kind = "rule"][color]', style: { 'background-color': 'data(color)' } },
-          { selector: 'node[kind = "rule-molecule"]', style: { width: 20, height: 20 } },
-          // Similar molecules: size grows with similarity (0 -> 3px, 1 -> 40px). The root has no similarity, so it keeps its size.
+          {
+            selector: 'node[kind = "rule-molecule"]',
+            style: {
+              width: NODE_MAX_SIZE, height: NODE_MAX_SIZE
+            } },
           {
             selector: 'node[similarity]',
             style: {
-              width: 'mapData(similarity, 0, 1, 3, 40)',
-              height: 'mapData(similarity, 0, 1, 3, 40)',
+              width: (ele: cytoscape.NodeSingular) => similaritySize(ele.data('similarity')),
+              height: (ele: cytoscape.NodeSingular) => similaritySize(ele.data('similarity')),
             },
           },
           { selector: 'node:active, node:selected',
@@ -145,6 +166,10 @@ export class MoleculeGraph implements OnDestroy {
       });
       cy.on('mouseout', 'node', () => this.hovered.set(null));
       cy.on('pan zoom', () => this.hovered.set(null));
+      cy.on('tap', 'node', (evt) =>{
+        this.openDialog(evt.target.data())
+      });
+
       this.cy = cy;
     });
   }
@@ -182,5 +207,17 @@ export class MoleculeGraph implements OnDestroy {
 
   ngOnDestroy(): void {
     this.cy?.destroy();
+  }
+
+  openDialog(node: GraphNodeData): void {
+    const dialogRef = this.dialog.open(ChartNodeDialog, {
+      id: node.id,
+      data: node,
+      hasBackdrop: false,
+      ariaModal: false,
+      disableClose: true,
+      scrollStrategy: this.overlay.scrollStrategies.noop(),
+      maxWidth: "50vw"
+    });
   }
 }

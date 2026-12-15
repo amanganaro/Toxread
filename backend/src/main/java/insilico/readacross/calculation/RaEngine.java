@@ -305,7 +305,6 @@ public class RaEngine {
             String Pred = endpoint.DoPrediction(Root);
             Root.setMoleculeColor(endpoint.getColorForRootMolecule());
             Root.setPrediction(Pred);
-            System.out.println(Pred);
         }
         
         RaMessageLogger.getLogger().SendMessage("Done.");

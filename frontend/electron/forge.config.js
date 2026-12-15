@@ -3,14 +3,24 @@ const { FuseV1Options, FuseVersion } = require('@electron/fuses');
 
 module.exports = {
     packagerConfig: {
-        name: 'Targeted Risk Assessment',
+        name: 'ToxRead',
         asar: true,
-        icon: 'icons/flask',
+        // paths are relative to the project dir (frontend/), not to this file
+        icon: 'electron/icons/flask',
+        // Put in app.asar only what the app needs at runtime. Everything else
+        // (JDK + jar, already shipped via extraResource, Angular sources and caches,
+        // previous build output) would otherwise end up in the package too.
+        ignore: (file) => {
+            if (!file) return false;
+            const keep = ['/package.json', '/electron', '/dist', '/node_modules'];
+            if (file === '/electron/java' || file.startsWith('/electron/java/')) return true;
+            return !keep.some((k) => file === k || file.startsWith(k + '/'));
+        },
         extraResource: [
-            './java/Toxread-0.26.jar',
+            './electron/java/Toxread-0.28.jar',
             process.platform === 'darwin'
-                ? './java/jdk-25.0.2.jdk'
-                : './java/jdk-25.0.1'
+                ? './electron/java/jdk-25.0.2.jdk'
+                : './electron/java/jdk-25.0.1'
         ],
         osxSign: false, //{},
         osxNotarize: false /*{
@@ -28,35 +38,59 @@ module.exports = {
         {
             name: '@electron-forge/maker-squirrel',
             config: {
-                certificateFile: './cert.pfx',
-                certificatePassword: process.env.CERTIFICATE_PASSWORD,
+                // sign only when a certificate password is provided (cert.pfx must exist in frontend/)
+                ...(process.env.CERTIFICATE_PASSWORD
+                    ? { certificateFile: './cert.pfx', certificatePassword: process.env.CERTIFICATE_PASSWORD }
+                    : {}),
                 icon: 'electron/icons/flask.ico',
                 setupIcon: 'electron/icons/installer.ico'
             }
         },
-        {
-            name: '@electron-forge/maker-zip',
-            platforms: ['darwin'],
-        },
-        {
-            name: '@electron-forge/maker-deb',
-            config: {
-                options: {
-                    icon: 'icons/flask.png'
-                }
-            },
-        },
-        {
-            name: '@electron-forge/maker-rpm',
-            config: {},
-        },
-        {
-            name: '@electron-forge/maker-dmg',
-            config: {
-                format: 'ULFO',
-                icon: ''
-            }
-        }
+        // {
+        //     name: '@electron-forge/maker-zip',
+        //     platforms: ['darwin'],
+        // },
+        // {
+        //     name: '@electron-forge/maker-deb',
+        //     config: {
+        //         options: {
+        //             icon: 'icons/flask.png'
+        //         }
+        //     },
+        // },
+        // {
+        //     name: '@electron-forge/maker-rpm',
+        //     config: {},
+        // },
+        // {
+        //     name: '@electron-forge/maker-dmg',
+        //     config: {
+        //         format: 'ULFO',
+        //         icon: ''
+        //     }
+        // }{
+        //     name: '@electron-forge/maker-zip',
+        //     platforms: ['darwin'],
+        // },
+        // {
+        //     name: '@electron-forge/maker-deb',
+        //     config: {
+        //         options: {
+        //             icon: 'icons/flask.png'
+        //         }
+        //     },
+        // },
+        // {
+        //     name: '@electron-forge/maker-rpm',
+        //     config: {},
+        // },
+        // {
+        //     name: '@electron-forge/maker-dmg',
+        //     config: {
+        //         format: 'ULFO',
+        //         icon: ''
+        //     }
+        // }
     ],
     plugins: [
         {

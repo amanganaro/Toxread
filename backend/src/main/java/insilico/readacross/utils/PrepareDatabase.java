@@ -17,19 +17,17 @@ import insilico.readacross.database.objects.dbEndpoint;
 import insilico.readacross.database.objects.dbMolecule;
 import insilico.readacross.database.objects.dbStructure;
 import insilico.readacross.database.objects.dbValue;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
-
+@Slf4j
 public class PrepareDatabase {
 
     public static void main(String args[]) throws Exception {
         PrepareDatabase p = new PrepareDatabase();
-
         p.BuildDatabase();
-
-        System.out.println("-----");
         p.CloseAndSave("db_toxread_10_0.dat");
         p.DbSummary();
     }
@@ -198,11 +196,11 @@ public class PrepareDatabase {
     }
 
     public void DbSummary() throws Exception{
-        System.out.println("Molecules: " + db.GetAllMolecules().size());
-        System.out.println("Endpoints: " + db.GetAllEndpoints().size());
-        System.out.println("Exp Values: " + db.GetAllValues().size());
+        log.debug("Molecules: {}", db.GetAllMolecules().size());
+        log.debug("Endpoints: {}", db.GetAllEndpoints().size());
+        log.debug("Exp Values: {}", db.GetAllValues().size());
         for (dbEndpoint ep : db.GetAllEndpoints()) {
-            System.out.println("EP #" + ep.Id + ": " + ep.ShortName + " - Exp Values: " + db.GetAllValuesForEndpoint(ep.Id).size());
+            log.debug("EP #{}: {} - Exp Values: {}", ep.Id, ep.ShortName, db.GetAllValuesForEndpoint(ep.Id).size());
         }
     }
 
@@ -216,7 +214,7 @@ public class PrepareDatabase {
 
 
         for (iAlertBlock AB : blocks) {
-            System.out.println("* processing alerts for: " + AB.getName());
+            log.info("* processing alerts for: {}", AB.getName());
 
             for (dbMolecule mol : db.GetAllMolecules()) {
 

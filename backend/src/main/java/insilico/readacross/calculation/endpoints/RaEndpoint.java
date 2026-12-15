@@ -22,6 +22,8 @@ import insilico.readacross.type.interfaces.iRaObjectRootMolecule;
 import insilico.readacross.type.interfaces.iRaObjectRule;
 import insilico.readacross.type.interfaces.iRaObjectSimMolecule;
 import insilico.readacross.type.objects.RaObjectRootMolecule;
+import lombok.extern.slf4j.Slf4j;
+
 import java.awt.Color;
 import java.io.BufferedReader;
 import java.io.DataInputStream;
@@ -38,6 +40,7 @@ import java.util.TreeSet;
  *
  * @author User
  */
+@Slf4j
 public abstract class RaEndpoint {
     
     public final static short SHAPE_UNDEFINED = 0;
@@ -216,7 +219,7 @@ public abstract class RaEndpoint {
 
         // 1 - dataset name
         String DsName = GeneralUtilities.TrimString(br.readLine());
-        System.out.println("* Processing: " + DsName);
+        log.info("* Processing: {}", DsName);
 
         // 2 - qualitative or quantitative
         boolean DsQuantitative = Boolean.parseBoolean(GeneralUtilities.TrimString(br.readLine().split("\t")[1]));
@@ -267,7 +270,7 @@ public abstract class RaEndpoint {
                 // check structure and calculate screening fp + alerts
                 InsilicoMolecule imol = SmilesMolecule.Convert(SMI);
                 if (!imol.IsValid()) {
-                    System.out.println("* Unable to parse molecule #" + Id + ": " + SMI);
+                    log.warn("* Unable to parse molecule #{}: {}", Id, SMI);
                     continue;
                 }
                 long sFP = ScreeningFingerprint.Calculate(imol.GetStructure());
@@ -290,7 +293,7 @@ public abstract class RaEndpoint {
                     M.Id = DBconn.InsertMolecule(M);
                     Id = M.Id;
                 } else {
-                    System.out.println("* found existing mol for mol #" + Id);
+                    log.info("* found existing mol for mol #{}", Id);
                     Id = matches.get(0).Id;
                 }
 

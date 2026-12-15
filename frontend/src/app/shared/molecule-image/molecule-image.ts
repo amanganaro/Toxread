@@ -68,6 +68,7 @@ export class MoleculeImage {
       data: { src, alt: this.alt() },
       maxWidth: '90vw',
       autoFocus: false,
+      panelClass: 'node-dialog', // shared rounded + elevated surface (see styles.scss)
     });
   }
 }

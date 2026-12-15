@@ -217,7 +217,8 @@ export class MoleculeGraph implements OnDestroy {
       ariaModal: false,
       disableClose: true,
       scrollStrategy: this.overlay.scrollStrategies.noop(),
-      maxWidth: "50vw"
+      maxWidth: "50vw",
+      panelClass: "node-dialog"
     });
   }
 }

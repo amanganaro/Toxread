@@ -13,6 +13,8 @@ interface Link {
     isActive: boolean;
     /** True for pages that show the prediction: disabled until a result is available. */
     requiresResult: boolean;
+    /** Shown only when the current result contains interpolation data. */
+    requiresInterpolation?: boolean;
 }
 
 @Component({
@@ -29,6 +31,9 @@ export class AppComponent {
   private readonly store = inject(PredictionStore);
   /** Result pages are usable only once a prediction has completed successfully. */
   protected readonly resultReady = computed(() => !this.store.loading() && this.store.result() !== null);
+  /** True when the completed result has at least one interpolation chart. */
+  protected readonly hasInterpolation = computed(() => this.resultReady() && (this.store.result()?.interpolation?.length ?? 0) > 0);
+
   readonly list: Link[] = [
       {
           text: "Molecule insertion",
@@ -71,6 +76,7 @@ export class AppComponent {
           icon: "",
           isActive: false,
           requiresResult: true,
+          requiresInterpolation: true,
       }
   ]
 }

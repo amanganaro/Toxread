@@ -1,25 +1,182 @@
-p { margin: 0.5rem 0; }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.75rem; margin: 0.5rem 0 0; }
-dt { font-weight: 600; }
-dd { margin: 0; }
-.smiles { word-break: break-all; }
+:host {
+  display: block;
+  width: min(420px, 90vw);
+}
 
-.title{
+/* ---------- Header (drag handle) ---------- */
+.header {
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 18px;
+  background-image: linear-gradient(135deg, rgb(150 218 248 / 0.65), #e6f8fd);
+  border-bottom: 1px solid color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
+  cursor: move;
+  user-select: none;
 }
 
-mat-dialog-content, h2{
-  background-color: #f1f1f1;
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
 }
 
-h2{
-  line-height: 10px !important;
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.mat-mdc-dialog-title{
+.kind {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mat-sys-primary);
+}
+
+.title {
   margin: 0;
-  padding: 0 20px 0 20px;
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.drag {
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 40%, transparent);
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.close { cursor: pointer; }
+
+/* ---------- Content ---------- */
+.content.mat-mdc-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  max-height: 70vh;
+}
+
+.structure {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.description {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* Key figures */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface));
+}
+
+.value {
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+  word-break: break-word;
+
+  &.small { font: var(--mat-sys-body-large); font-weight: 600; }
+  &.with-swatch { display: flex; align-items: center; gap: 6px; }
+}
+
+.hint { font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+/* Similarity meter */
+.similarity { display: flex; flex-direction: column; gap: 6px; }
+.similarity-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--mat-sys-primary) 15%, transparent);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--mat-sys-primary) 60%, #4dd0e1), var(--mat-sys-primary));
+  }
+}
+
+/* SMILES / SMARTS */
+.code { display: flex; flex-direction: column; gap: 4px; }
+
+.code-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+
+  code {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.85rem;
+    word-break: break-all;
+  }
+}
+
+.copy {
+  flex: none;
+  --mat-icon-button-state-layer-size: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  color: var(--mat-sys-primary);
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.structure app-molecule-image { width: 220px; }

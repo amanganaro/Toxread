@@ -1,13 +1,13 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
+import { PredictionStore } from '../../../core/state/prediction.store';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, map, of, startWith } from 'rxjs';
 import { ToxreadApiService } from '../../../core/api/toxread-api.service';
-import { RaRequest } from '../../../core/models/toxread.models';
 import {MatError, MatFormField, MatInput, MatLabel} from "@angular/material/input";
 import {MatOption, MatSelect} from "@angular/material/select";
 import {MatButton} from "@angular/material/button";
-import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from "@angular/material/expansion";
 
 type EndpointsState =
   | { status: 'loading' }
@@ -16,7 +16,7 @@ type EndpointsState =
 
 @Component({
   selector: 'app-request-form',
-  imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatSelect, MatError, MatButton, MatOption, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle],
+  imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatSelect, MatError, MatButton, MatOption],
   templateUrl: './request-form.html',
   styleUrl: './request-form.scss',
 })
@@ -24,8 +24,11 @@ export class RequestForm {
   private readonly api = inject(ToxreadApiService);
   private readonly fb = inject(FormBuilder);
 
-  readonly busy = input(false);
-  readonly submitted = output<RaRequest>();
+  private readonly router = inject(Router);
+  protected readonly store = inject(PredictionStore);
+
+  /** Route opened once the prediction succeeds; null stays on the current page. */
+  readonly redirectTo = input<string | null>('/endpoint-result');
 
   protected readonly form = this.fb.nonNullable.group({
     smiles: ['', [Validators.required, Validators.pattern(/^\S+$/)]],
@@ -48,6 +51,12 @@ export class RequestForm {
       this.form.markAllAsTouched();
       return;
     }
-    this.submitted.emit(this.form.getRawValue());
+    this.store.run(this.form.getRawValue()).subscribe({
+      next: () => {
+        const target = this.redirectTo();
+        if (target) this.router.navigateByUrl(target);
+      },
+      error: () => {}, // the message is exposed by store.error()
+    });
   }
 }

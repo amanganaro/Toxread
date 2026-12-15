@@ -30,7 +30,7 @@
     >
       @switch (h.data.kind) {
         @case ('root') {
-          <app-molecule-image [image]="asMolecule(h.data).image" alt="Input molecule" />
+          <app-molecule-image [image]="asMolecule(h.data).image" alt="Input molecule" [zoomable]="false" />
           <dl>
             <dt>SMILES</dt><dd class="smiles">{{ asMolecule(h.data).smiles }}</dd>
             @if (asMolecule(h.data).cas) { <dt>CAS</dt><dd>{{ asMolecule(h.data).cas }}</dd> }
@@ -43,7 +43,7 @@
         }
         @case ('rule') {
           <strong>{{ asRule(h.data).name }}</strong>
-          <app-molecule-image [image]="asRule(h.data).image" alt="Rule" />
+          <app-molecule-image [image]="asRule(h.data).image" alt="Rule" [zoomable]="false" />
           <p>{{ asRule(h.data).description }}</p>
           <dl>
             <dt>SMARTS</dt><dd class="smiles">{{ asRule(h.data).smarts }}</dd>
@@ -56,7 +56,7 @@
           </dl>
         }
         @default {
-          <app-molecule-image [image]="asSimilar(h.data).molecule.image" alt="Similar molecule" />
+          <app-molecule-image [image]="asSimilar(h.data).molecule.image" alt="Similar molecule" [zoomable]="false" />
           <dl>
             <dt>SMILES</dt><dd class="smiles">{{ asSimilar(h.data).molecule.smiles }}</dd>
             @if (asSimilar(h.data).molecule.cas) { <dt>CAS</dt><dd>{{ asSimilar(h.data).molecule.cas }}</dd> }

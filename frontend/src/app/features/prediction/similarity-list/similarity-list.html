@@ -1,0 +1,36 @@
+<h2>Similar molecules</h2>
+@if (result(); as r) {
+    <table mat-table [dataSource]="r.similarMolecules" class="mat-shadow-2">
+        <ng-container matColumnDef="structure">
+            <th mat-header-cell *matHeaderCellDef> Structure </th>
+            <td mat-cell *matCellDef="let element" class="img">
+                <app-molecule-image [image]="element.molecule.image" />
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="cas">
+            <th mat-header-cell *matHeaderCellDef> CAS </th>
+            <td mat-cell *matCellDef="let element"> {{element.molecule.cas}} </td>
+        </ng-container>
+        <ng-container matColumnDef="smiles">
+            <th mat-header-cell *matHeaderCellDef> SMILES </th>
+            <td mat-cell *matCellDef="let element"> {{element.molecule.smiles}} </td>
+        </ng-container>
+        <ng-container matColumnDef="similarity">
+            <th mat-header-cell *matHeaderCellDef> Similarity </th>
+            <td mat-cell *matCellDef="let element"> {{element.similarity | number: '1.3-3'}} </td>
+        </ng-container>
+        <ng-container matColumnDef="experimental_value">
+            <th mat-header-cell *matHeaderCellDef> Experimental value </th>
+            <td mat-cell *matCellDef="let element"> {{element.expValueFormatted}} </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="similarityColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: similarityColumns"></tr>
+        <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell" [attr.colspan]="similarityColumns.length">
+                No similar molecules found.
+            </td>
+        </tr>
+    </table>
+} @else {
+    <p class="empty">No prediction yet. Compute a molecule first.</p>
+}

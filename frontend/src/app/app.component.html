@@ -1,1 +1,28 @@
-<router-outlet />
+<mat-sidenav-container class="sidenav-menu">
+    <mat-sidenav mode="side" [opened]="menuOpen()" class="left-menu">
+        <mat-nav-list>
+            @for (link of list; track link) {
+                @let disabled = link.requiresResult && !resultReady();
+                <a mat-list-item
+                   [routerLink]="disabled ? null : link.href"
+                   routerLinkActive #rla="routerLinkActive"
+                   [activated]="rla.isActive"
+                   [disabled]="disabled"
+                   [attr.tabindex]="disabled ? -1 : null"
+                   [attr.aria-disabled]="disabled">{{ link.text }}</a>
+            }
+        </mat-nav-list>
+    </mat-sidenav>
+    <mat-sidenav-content>
+        <div class="main-content">
+            <router-outlet />
+        </div>
+    </mat-sidenav-content>
+</mat-sidenav-container>
+
+<button mat-mini-fab class="menu-toggle" type="button"
+        (click)="menuOpen.set(!menuOpen())"
+        [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+        [attr.aria-expanded]="menuOpen()">
+    <mat-icon fontSet="material-symbols-outlined">{{ menuOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+</button>

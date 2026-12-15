@@ -1,0 +1,25 @@
+<h2>Endpoint results</h2>
+@if (result(); as r) {
+    <div class="summary">
+        <app-molecule-image [image]="r.molecule.image" alt="Input molecule" />
+        <div>
+            <h2>{{ r.endpoint }}</h2>
+            <div class="prediction"><b>Prediction:</b>
+                <div class="prediction-string">
+                    <p>{{ r.prediction }}</p>
+                </div>
+            </div>
+            <dl>
+                <dt>SMILES</dt><dd>{{ r.molecule.smiles }}</dd>
+                @if (r.molecule.cas) { <dt>CAS</dt><dd>{{ r.molecule.cas }}</dd> }
+                @if (r.molecule.mw !== null) { <dt>MW</dt><dd>{{ r.molecule.mw | number: '1.2-2' }}</dd> }
+                @if (r.molecule.logP !== null) {
+                    <dt>LogP</dt>
+                    <dd>{{ r.molecule.logP | number: '1.2-2' }} ({{ r.molecule.logPExperimental ? 'experimental' : 'predicted' }})</dd>
+                }
+            </dl>
+        </div>
+    </div>
+} @else {
+    <p class="empty">No prediction yet. Compute a molecule first.</p>
+}

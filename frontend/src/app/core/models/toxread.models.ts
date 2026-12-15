@@ -38,6 +38,21 @@ export interface Interpolation {
   points: InterpolationPoint[];
 }
 
+/** Rule shape codes sent by the backend (mirror of RaEndpoint.SHAPE_* constants). */
+export const RuleShape = {
+  Undefined: 0,
+  TriangleUp: 1,
+  TriangleDown: 2,
+  Rectangle: 3,
+} as const;
+
+export const RULE_SHAPE_LABELS: Record<number, string> = {
+  [RuleShape.Undefined]: 'Undefined',
+  [RuleShape.TriangleUp]: 'Triangle up',
+  [RuleShape.TriangleDown]: 'Triangle down',
+  [RuleShape.Rectangle]: 'Rectangle',
+};
+
 export interface Rule {
   name: string;
   description: string;

@@ -1,7 +1,7 @@
 import {Component, ElementRef, OnDestroy, computed, effect, input, signal, viewChild, inject} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import cytoscape from 'cytoscape';
-import { Molecule, RaResponse, Rule, SimilarMolecule } from '../../core/models/toxread.models';
+import { Molecule, RULE_SHAPE_LABELS, RaResponse, Rule, SimilarMolecule } from '../../core/models/toxread.models';
 import { MoleculeImage } from '../molecule-image/molecule-image';
 import { GraphNodeData, buildGraph, toCssColor } from './molecule-graph.model';
 import {MatDialog} from "@angular/material/dialog";
@@ -17,6 +17,14 @@ const similaritySize = (similarity: number): number => {
   const s = Math.min(1, Math.max(0, Number(similarity) || 0));
   const t = Math.expm1(SIM_GROWTH * s) / Math.expm1(SIM_GROWTH);
   return SIM_MIN_SIZE + (SIM_MAX_SIZE - SIM_MIN_SIZE) * t;
+};
+
+const RULE_TRIANGLE_SIZE = 60; // px side of a triangle rule at size factor 1
+const EQUILATERAL_HEIGHT = Math.sqrt(3) / 2;
+/** Legacy size factors are in [0.5, 1]; 0 means "not available", so it falls back to the minimum. */
+const triangleSide = (sizeFactor: number): number => {
+  const f = Number(sizeFactor) || 0;
+  return RULE_TRIANGLE_SIZE * Math.min(1, Math.max(0.5, f));
 };
 
 interface Hovered {
@@ -132,6 +140,23 @@ export class MoleculeGraph implements OnDestroy {
             },
           },
           { selector: 'node[kind = "rule"][color]', style: { 'background-color': 'data(color)' } },
+          // Triangle rules (legacy RaChart/generalShape): equilateral, scaled by the endpoint's size factor.
+          // The rule name doesn't fit inside a triangle, so it goes underneath.
+          {
+            selector: 'node[kind = "rule"][ruleShape = "triangle-up"], node[kind = "rule"][ruleShape = "triangle-down"]',
+            style: {
+              width: (ele: cytoscape.NodeSingular) => triangleSide(ele.data('sizeFactor')),
+              height: (ele: cytoscape.NodeSingular) => triangleSide(ele.data('sizeFactor')) * EQUILATERAL_HEIGHT,
+              'text-valign': 'bottom',
+              'text-margin-y': 4,
+            },
+          },
+          { selector: 'node[kind = "rule"][ruleShape = "triangle-up"]', style: { shape: 'triangle' } },
+          {
+            selector: 'node[kind = "rule"][ruleShape = "triangle-down"]',
+            // Cytoscape has no downward triangle; polygon points are in [-1, 1] with y pointing down.
+            style: { shape: 'polygon', 'shape-polygon-points': '-1 -1 1 -1 0 1' },
+          },
           {
             selector: 'node[kind = "rule-molecule"]',
             style: {
@@ -204,6 +229,7 @@ export class MoleculeGraph implements OnDestroy {
   protected asMolecule(d: GraphNodeData) { return d.details as Molecule; }
   protected asSimilar(d: GraphNodeData) { return d.details as SimilarMolecule; }
   protected asRule(d: GraphNodeData) { return d.details as Rule; }
+  protected shapeLabel(shape: number) { return RULE_SHAPE_LABELS[shape] ?? String(shape); }
 
   ngOnDestroy(): void {
     this.cy?.destroy();

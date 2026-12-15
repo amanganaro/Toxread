@@ -1,7 +1,10 @@
 import type { ElementDefinition } from 'cytoscape';
-import { Molecule, RaResponse, Rule, SimilarMolecule } from '../../core/models/toxread.models';
+import { Molecule, RaResponse, Rule, RuleShape, SimilarMolecule } from '../../core/models/toxread.models';
 
 export type NodeKind = 'root' | 'molecule' | 'rule' | 'rule-molecule';
+
+/** How a rule node is drawn (legacy RaChart: SHAPE_TRIANGLE_UP/DOWN -> triangles, otherwise a box). */
+export type RuleNodeShape = 'triangle-up' | 'triangle-down' | 'rectangle';
 
 export interface GraphNodeData {
   id: string;
@@ -10,8 +13,23 @@ export interface GraphNodeData {
   image?: string;
   color?: string;
   similarity?: number;
+  /** Rule nodes only: shape chosen by the endpoint (e.g. toxic alert -> triangle down). */
+  ruleShape?: RuleNodeShape;
+  /** Rule nodes only: size multiplier chosen by the endpoint (legacy getSizeFactorForRule). */
+  sizeFactor?: number;
   details: Molecule | SimilarMolecule | Rule;
 }
+
+const toRuleNodeShape = (shape: number): RuleNodeShape => {
+  switch (shape) {
+    case RuleShape.TriangleUp:
+      return 'triangle-up';
+    case RuleShape.TriangleDown:
+      return 'triangle-down';
+    default:
+      return 'rectangle';
+  }
+};
 
 /** Converts sRGB components (0..1) to a CSS rgb() string. */
 export const toCssColor =(c: number[] | null | undefined): string | undefined => {
@@ -89,7 +107,19 @@ export function buildGraph(result: RaResponse): ElementDefinition[] {
     const angle = start + wedge / 2; // direction from root to this rule (= outward direction of its cluster)
     const center = polar(r2, angle);
     const id = `rule-${i}`;
-    node({ id, kind: 'rule', label: rule.name, image: toDataUri(rule.image), color: toCssColor(rule.color), details: rule }, center);
+    node(
+      {
+        id,
+        kind: 'rule',
+        label: rule.name,
+        image: toDataUri(rule.image),
+        color: toCssColor(rule.color),
+        ruleShape: toRuleNodeShape(rule.shape),
+        sizeFactor: rule.sizeFactor,
+        details: rule,
+      },
+      center,
+    );
     edge('root', id);
 
     (rule.similarMolecules ?? []).forEach((s, j) => {

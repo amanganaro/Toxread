@@ -63,7 +63,7 @@
                 <ng-container *ngTemplateOutlet="code; context: { label: 'SMARTS', text: r.smarts }" />
             }
 
-            <p class="meta">Shape {{ r.shape }} · Size factor {{ r.sizeFactor | number: '1.0-3' }}</p>
+            <p class="meta">Shape: {{ shapeLabel(r.shape) }} · Size factor {{ r.sizeFactor | number: '1.0-3' }}</p>
         }
 
         @default {

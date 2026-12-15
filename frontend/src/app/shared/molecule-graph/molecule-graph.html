@@ -50,7 +50,7 @@
             <dt>Accuracy</dt><dd>{{ asRule(h.data).experimentalAccuracy }}</dd>
             <dt>Accuracy (biocide)</dt><dd>{{ asRule(h.data).experimentalAccuracyBiocide }}</dd>
             <dt>Fisher</dt><dd>{{ asRule(h.data).fisher }}</dd>
-            <dt>Shape</dt><dd>{{ asRule(h.data).shape }}</dd>
+            <dt>Shape</dt><dd>{{ shapeLabel(asRule(h.data).shape) }}</dd>
             <dt>Size factor</dt><dd>{{ asRule(h.data).sizeFactor | number: '1.0-3' }}</dd>
             <dt>Similar molecules</dt><dd>{{ asRule(h.data).similarMolecules.length }}</dd>
           </dl>

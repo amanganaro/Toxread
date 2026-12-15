@@ -7,7 +7,7 @@ import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import { MoleculeImage } from "../../../shared/molecule-image/molecule-image";
 import { GraphNodeData, NodeKind } from "../../../shared/molecule-graph/molecule-graph.model";
-import { Molecule, Rule, SimilarMolecule } from "../../../core/models/toxread.models";
+import { Molecule, RULE_SHAPE_LABELS, Rule, SimilarMolecule } from "../../../core/models/toxread.models";
 
 const KIND_LABELS: Record<NodeKind, string> = {
   root: "Input molecule",
@@ -118,4 +118,5 @@ export class ChartNodeDialog {
   protected asMolecule(d: GraphNodeData) { return d.details as Molecule; }
   protected asSimilar(d: GraphNodeData) { return d.details as SimilarMolecule; }
   protected asRule(d: GraphNodeData) { return d.details as Rule; }
+  protected shapeLabel(shape: number) { return RULE_SHAPE_LABELS[shape] ?? String(shape); }
 }

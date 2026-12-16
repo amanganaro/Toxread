@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EndpointsResponse, RaRequest, RaResponse } from '../models/toxread.models';
+import {EndpointsResponse, PdfRequest, PdfResponse, RaRequest, RaResponse} from '../models/toxread.models';
 
 @Injectable({ providedIn: 'root' })
 export class ToxreadApiService {
@@ -17,5 +17,9 @@ export class ToxreadApiService {
 
   compute(request: RaRequest): Observable<RaResponse> {
     return this.http.post<RaResponse>(`${this.baseurl}/compute`, request);
+  }
+
+  downloadPdf(request: PdfRequest): Observable<PdfResponse> {
+    return this.http.post<PdfResponse>(`${this.baseurl}/pdf`, request);
   }
 }

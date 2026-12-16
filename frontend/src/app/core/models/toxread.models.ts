@@ -91,6 +91,18 @@ export interface RaResponse {
   categories?: ColorCategory[];
 }
 
+export interface PdfRequest {
+  endpoint: string;
+  prediction: string;
+  molecule: Molecule;
+  similarMolecules: SimilarMolecule[];
+  rules: Rule[];
+}
+
+export interface PdfResponse {
+  data: string;
+}
+
 export interface ColorCategory {
   color: number[];
   label: string;

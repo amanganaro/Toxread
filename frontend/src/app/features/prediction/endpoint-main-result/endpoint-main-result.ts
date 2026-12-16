@@ -1,4 +1,4 @@
-import { Component, inject } from "@angular/core";
+import {ChangeDetectorRef, Component, inject} from "@angular/core";
 import { PredictionStore } from "../../../core/state/prediction.store";
 import {DecimalPipe} from "@angular/common";
 import {MoleculeImage} from "../../../shared/molecule-image/molecule-image";
@@ -21,6 +21,7 @@ export class EndpointMainResult {
 
   private predictionStore: PredictionStore = inject(PredictionStore);
   private snackBar: MatSnackBar = inject(MatSnackBar);
+  private cdr:ChangeDetectorRef = inject(ChangeDetectorRef);
   protected readonly result = this.predictionStore.result;
   spinnerPdfVisible = false;
 
@@ -30,11 +31,12 @@ export class EndpointMainResult {
       next: (response) => {
         this.downloadFile(response.data);
         this.spinnerPdfVisible=false;
+        this.cdr.detectChanges();
       },
       error: (error)=>{
         this.snackBar.open('Error in downloading PDF', 'Close', { duration: 2000 })
-        console.log('Error:', error);
         this.spinnerPdfVisible=false;
+        this.cdr.detectChanges();
       }
     });
   }

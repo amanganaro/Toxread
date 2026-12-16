@@ -13,14 +13,14 @@
 
     <groupId>com.kchm</groupId>
     <artifactId>Toxread</artifactId>
-    <version>0.28</version>
+    <version>0.29</version>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
     </properties>
 
-    <name>Toxread</name>
+    <name>ToxreadBackend</name>
     <description>
        Description for ToxRead
     </description>

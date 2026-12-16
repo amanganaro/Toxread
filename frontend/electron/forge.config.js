@@ -17,7 +17,7 @@ module.exports = {
             return !keep.some((k) => file === k || file.startsWith(k + '/'));
         },
         extraResource: [
-            './electron/java/Toxread-0.28.jar',
+            './electron/java/Toxread-0.29.jar',
             process.platform === 'darwin'
                 ? './electron/java/jdk-25.0.2.jdk'
                 : './electron/java/jdk-25.0.1'

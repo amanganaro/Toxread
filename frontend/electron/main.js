@@ -15,8 +15,8 @@ const openJDKPath = process.platform === 'darwin' ?
         : path.join(process.resourcesPath, 'jdk-25.0.1', 'bin', 'java.exe');
 
 const springBootJarPath = isDev
-    ? path.join(__dirname, 'java', 'Toxread-0.28.jar')
-    : path.join(process.resourcesPath, 'Toxread-0.28.jar');
+    ? path.join(__dirname, 'java', 'Toxread-0.29.jar')
+    : path.join(process.resourcesPath, 'Toxread-0.29.jar');
 const springBootPort = 8080;
 const backendReadinessUrl = `http://127.0.0.1:${springBootPort}/actuator/health/readiness`;
 const backendStartTimeoutMs = 3 * 60 * 1000;

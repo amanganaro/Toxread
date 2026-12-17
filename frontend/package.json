@@ -1,9 +1,9 @@
 {
-  "name": "toxread-frontend",
+  "name": "toxread",
   "author": "ProtoQSAR Italia s.r.l",
   "description": "ToxRead shows the similar chemicals and also the structural alerts and relevant features in common between chemicals. The software shows the most similar compounds (up to six), and the features associated with the target compound. For each structural alert it also indicates the most similar compounds which contain that structural alert.",
   "productName": "ToxRead",
-  "version": "0.0.1",
+  "version": "0.27.0",
   "main": "electron/main.js",
   "scripts": {
     "ng": "ng",

@@ -2,7 +2,7 @@ const { app, BrowserWindow, dialog, session , shell, ipcMain, globalShortcut, pr
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
-const { spawn, exec } = require('child_process');
+const { spawn, execSync } = require('child_process');
 const kill = require('tree-kill');
 const isDev = !app.isPackaged;
 
@@ -105,17 +105,18 @@ function handleSquirrelEvent() {
             return true;
 
         case '--squirrel-firstrun':
-            // First launch after install
+            // First launch after install: only show the message, do NOT start the
+            // backend (a running java.exe locks resources\jdk-*\bin and makes a
+            // re-run of Setup.exe fail with "The directory is not empty")
             app.whenReady().then(() => {
                 dialog.showMessageBoxSync({
                     message: "ToxRead installed correctly. Application shortcut added to the desktop.",
                     type: "info",
                     title: "Information"
                 });
-
                 app.quit();
-                return true;
             });
+            return true;
     }
     return false;
 }
@@ -392,7 +393,13 @@ app.on('before-quit', (event) => {
     if (springBootProcess && !backendExited) {
         console.log("Killing Spring Boot process...");
         if(process.platform === 'win32') {
-            exec("taskkill /pid "+ springBootProcess.pid +" /T /F")
+            // Synchronous: java.exe must be gone before Electron exits, otherwise it
+            // keeps the JDK files locked and breaks a reinstall/update started right after
+            try {
+                execSync("taskkill /pid " + springBootProcess.pid + " /T /F", { stdio: 'ignore', windowsHide: true });
+            } catch (e) {
+                console.error("Error killing process:", e.message);
+            }
         }
         else {
             kill(springBootProcess.pid, 'SIGTERM', (err) => {

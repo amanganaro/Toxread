@@ -5,11 +5,7 @@ module.exports = {
     packagerConfig: {
         name: 'ToxRead',
         asar: true,
-        // paths are relative to the project dir (frontend/), not to this file
         icon: 'electron/icons/flask',
-        // Put in app.asar only what the app needs at runtime. Everything else
-        // (JDK + jar, already shipped via extraResource, Angular sources and caches,
-        // previous build output) would otherwise end up in the package too.
         ignore: (file) => {
             if (!file) return false;
             const keep = ['/package.json', '/electron', '/dist', '/node_modules'];
@@ -42,8 +38,15 @@ module.exports = {
                 ...(process.env.CERTIFICATE_PASSWORD
                     ? { certificateFile: './cert.pfx', certificatePassword: process.env.CERTIFICATE_PASSWORD }
                     : {}),
+                // Squirrel puts this text in the shortcut description: if it is longer than
+                // 260 chars it corrupts the shortcut icon (white icon on the desktop), so
+                // don't use the long description from package.json
+                description: 'ToxRead - read-across and structural alerts for chemical toxicity',
                 icon: 'electron/icons/flask.ico',
-                setupIcon: 'electron/icons/installer.ico'
+                iconUrl: 'https://amcc.it/sharing/internal-pq/flask.ico', // it needs for the icon in the menu and control panel windows system. it must be an url
+                setupIcon: 'electron/icons/installer.ico',
+                // animation shown by Setup.exe while installing (same look as the backend splash)
+                loadingGif: 'electron/icons/installing.gif'
             }
         },
         // {
